@@ -1,5 +1,16 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+    <style>
+    body,
+    .min-h-screen,
+    main {
+        background-color: #e2e8f0 !important;
+    }
+    header {
+        background-color: #eef2f6 !important;
+        border-bottom-color: #cbd5e1 !important;
+    }
+</style>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,11 +21,12 @@
     <!-- Fonts & Scripts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <!-- Inline Styles -->
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background-color: #e8eef5; color: #1e293b; margin: 0; padding: 0; }
         .app-container { display: flex; min-height: 100vh; }
         
         /* SIDEBAR STYLING */
@@ -24,13 +36,13 @@
             color: #94a3b8;
             display: flex;
             flex-direction: column;
-            border-right: 1px solid #334155;
+            border-right: 1px solid #1e3a8a;
             flex-shrink: 0;
         }
         .sidebar-brand {
             padding: 20px 24px;
-            background-color: #020617;
-            border-bottom: 1px solid #1e293b;
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+            border-bottom: 1px solid #1e40af;
             display: flex;
             align-items: center;
             gap: 12px;
@@ -38,7 +50,8 @@
         .brand-icon {
             width: 38px;
             height: 38px;
-            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.25);
             border-radius: 10px;
             display: flex;
             align-items: center;
@@ -46,10 +59,9 @@
             color: #ffffff;
             font-weight: 800;
             font-size: 20px;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
         }
         .brand-title { font-weight: 800; font-size: 18px; color: #ffffff; margin: 0; line-height: 1.2; }
-        .brand-subtitle { font-size: 10px; font-weight: 700; color: #60a5fa; text-transform: uppercase; letter-spacing: 0.5px; }
+        .brand-subtitle { font-size: 10px; font-weight: 700; color: #dbeafe; text-transform: uppercase; letter-spacing: 0.5px; }
         
         .role-badge-box { padding: 12px 20px; border-bottom: 1px solid #1e293b; background: rgba(15, 23, 42, 0.5); }
         .badge-admin { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
@@ -72,16 +84,16 @@
         .nav-item.active { background-color: #2563eb; color: #ffffff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
         .nav-icon { width: 18px; height: 18px; margin-right: 12px; }
 
-        /* MAIN BODY STYLING */
-        .main-workspace { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        /* MAIN BODY STYLING (Eye-friendly soft slate) */
+        .main-workspace { flex: 1; display: flex; flex-direction: column; min-width: 0; background-color: #e8eef5; }
         .top-header {
-            background-color: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
+            background-color: #f8fafc;
+            border-bottom: 1px solid #cbd5e1;
             padding: 16px 32px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
         }
         .header-title { font-size: 20px; font-weight: 800; color: #0f172a; margin: 0; }
         .content-area { padding: 32px; flex: 1; }
@@ -164,7 +176,7 @@
 
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
-                        <button style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer;">
+                        <button style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; background-color: #eef2f6; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 600; font-size: 13px; color: #0f172a; cursor: pointer;">
                             <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #10b981;"></span>
                             {{ Auth::user()->name }}
                         </button>
@@ -190,5 +202,7 @@
         </div>
 
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 </body>
 </html>

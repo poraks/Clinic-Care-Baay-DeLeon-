@@ -61,6 +61,7 @@ class RegisteredUserController extends Controller
 
         return redirect()
             ->route('login')
+            ->with('registered_success', true)
             ->with(
                 'status',
                 'Registration successful! Please log in to continue.'

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Appointment;
+use App\Models\Doctor;
 use App\Models\Prescription;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -10,6 +11,28 @@ use Illuminate\Support\Facades\Crypt;
 
 class AppointmentService
 {
+    /**
+     * Get all registered doctors ordered alphabetically.
+     */
+    public function getAllDoctors()
+    {
+        return Doctor::orderBy('name', 'asc')->get();
+    }
+
+    /**
+     * Register a new doctor profile.
+     */
+    public function createDoctor(array $data): Doctor
+    {
+        return Doctor::create([
+            'name' => $data['name'],
+            'specialization' => $data['specialization'],
+            'schedule' => $data['schedule'],
+            'room' => $data['room'] ?? null,
+            'bio' => $data['bio'] ?? null,
+        ]);
+    }
+
     /**
      * Get appointments belonging to the authenticated patient.
      */

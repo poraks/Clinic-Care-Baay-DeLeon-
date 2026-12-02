@@ -2,142 +2,168 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\AppointmentService;
-use Carbon\Carbon;
+use App\Models\Appointment;
+use App\Models\Doctor;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class AppointmentController extends Controller
 {
-    protected AppointmentService $appointmentService;
-
-    public function __construct(AppointmentService $appointmentService)
+    /**
+     * Display the patient dashboard with available doctors and their appointment records.
+     */
+    public function index(): View
     {
-        $this->appointmentService = $appointmentService;
+        $doctors = Doctor::orderBy('name', 'asc')->get();
+
+        $appointments = Appointment::where('user_id', Auth::id())
+            ->orderBy('appointment_date', 'desc')
+            ->paginate(10);
+
+        return view('dashboard', compact('doctors', 'appointments'));
     }
 
-    // Patient Dashboard
-    public function index()
-    {
-        if (Auth::user()->role === 'admin') {
-            return redirect()->route('admin.dashboard');
-        }
-
-        $appointments = $this->appointmentService->getPatientAppointments();
-
-        return view('dashboard', compact('appointments'));
-    }
-
-    // Admin Dashboard View
-    public function adminDashboard()
-    {
-        $appointments = $this->appointmentService->getAllAppointments();
-
-        return view('admin.dashboard', compact('appointments'));
-    }
-
-    // Accept Appointment
-    public function accept($id)
-    {
-        $this->appointmentService->acceptAppointment($id);
-
-        return redirect()->back()->with(
-            'success',
-            'Appointment accepted successfully!'
-        );
-    }
-
-    // Cancel Appointment with Reason
-    public function cancel(Request $request, $id)
+    /**
+     * Store a newly booked appointment request from a patient.
+     */
+    public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'cancellation_reason' => 'required|string|min:5',
+            'doctor_name' => ['required', 'string', 'max:255'],
+            'appointment_date_only' => ['required', 'date', 'after_or_equal:today'],
+            'appointment_time_slot' => ['required', 'string'],
+            'medical_notes' => ['required', 'string', 'max:2000'],
         ]);
 
-        $this->appointmentService->cancelAppointment(
-            $id,
-            $request->cancellation_reason
-        );
+        Appointment::create([
+            'user_id' => Auth::id(),
+            'doctor_name' => $request->doctor_name,
+            'appointment_date' => $request->appointment_date_only . ' ' . $request->appointment_time_slot . ':00',
+            'medical_notes' => $request->medical_notes,
+            'status' => 'Pending',
+        ]);
 
-        return redirect()->back()->with(
-            'success',
-            'Appointment canceled with reason recorded.'
-        );
+        return redirect()->route('dashboard')->with('success', 'Appointment request submitted successfully.');
     }
 
-    // Reschedule Appointment
-    public function reschedule(Request $request, $id)
+    /**
+     * Display the prescriptions and medical records view.
+     */
+    public function prescriptions(): View
+    {
+        return view('prescriptions.index');
+    }
+
+    /**
+     * Display the admin management dashboard with all doctors and patient bookings.
+     */
+    public function adminDashboard(): View
+    {
+        $doctors = Doctor::orderBy('name', 'asc')->get();
+
+        $appointments = Appointment::with('user')
+            ->orderBy('appointment_date', 'desc')
+            ->paginate(10);
+
+        return view('admin.dashboard', compact('doctors', 'appointments'));
+    }
+
+    /**
+     * Register a new physician profile (Admin).
+     */
+    public function storeDoctor(Request $request): RedirectResponse
     {
         $request->validate([
-            'reschedule_date_only' => 'required|date|after_or_equal:today',
-            'reschedule_time_slot' => 'required|string',
+            'name' => ['required', 'string', 'max:255'],
+            'specialization' => ['required', 'string', 'max:255'],
+            'schedule' => ['required', 'string', 'max:255'],
+            'room' => ['nullable', 'string', 'max:100'],
+            'bio' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $fullDateTime = Carbon::parse(
-            $request->reschedule_date_only . ' ' . $request->reschedule_time_slot
-        );
+        Doctor::create([
+            'name' => $request->name,
+            'specialization' => $request->specialization,
+            'schedule' => $request->schedule,
+            'room' => $request->room,
+            'bio' => $request->bio,
+        ]);
 
-        if ($fullDateTime->isPast()) {
-            return redirect()->back()->withErrors([
-                'reschedule_time_slot' =>
-                    'Cannot reschedule to a past time.',
-            ]);
-        }
-
-        $this->appointmentService->rescheduleAppointment(
-            $id,
-            $request->reschedule_date_only,
-            $request->reschedule_time_slot
-        );
-
-        return redirect()->back()->with(
-            'success',
-            'Appointment rescheduled successfully!'
-        );
+        return redirect()->route('admin.dashboard')->with('success', 'Doctor profile registered successfully.');
     }
 
-    // Store New Patient Appointment
-    public function store(Request $request)
+    /**
+     * Approve / accept a patient appointment (Admin).
+     */
+    public function accept(int $id): RedirectResponse
+    {
+        $appointment = Appointment::findOrFail($id);
+        $appointment->status = 'Accepted';
+        $appointment->cancellation_reason = null;
+        $appointment->save();
+
+        return redirect()->route('admin.dashboard')->with('success', 'Appointment approved and marked as Accepted.');
+    }
+
+    /**
+     * Cancel a patient appointment with a required reason (Admin).
+     */
+    public function cancel(Request $request, int $id): RedirectResponse
     {
         $request->validate([
-            'doctor_name' => 'required|string|in:Dr. Jose Rizal,Dr. Emilio Aguinaldo,Dr. Kyve Calimpusan',
-            'appointment_date_only' => 'required|date|after_or_equal:today',
-            'appointment_time_slot' => 'required|string',
-            'medical_notes' => 'required|string|min:5',
+            'cancellation_reason' => ['required', 'string', 'min:5', 'max:500'],
         ]);
 
-        $fullDateTime = Carbon::parse(
-            $request->appointment_date_only . ' ' . $request->appointment_time_slot
-        );
+        $appointment = Appointment::findOrFail($id);
+        $appointment->status = 'Canceled';
+        $appointment->cancellation_reason = $request->cancellation_reason;
+        $appointment->save();
 
-        if ($fullDateTime->isPast()) {
-            return redirect()->back()
-                ->withErrors([
-                    'appointment_time_slot' =>
-                        'You cannot book a time slot in the past.',
-                ])
-                ->withInput();
-        }
-
-        $this->appointmentService->createAppointment(
-            $request->doctor_name,
-            $request->appointment_date_only,
-            $request->appointment_time_slot,
-            $request->medical_notes
-        );
-
-        return redirect()->back()->with(
-            'success',
-            'Appointment scheduled successfully!'
-        );
+        return redirect()->route('admin.dashboard')->with('success', 'Appointment canceled.');
     }
 
-    // View Prescriptions
-    public function prescriptions()
+    /**
+     * Reschedule an appointment to a new date and time slot (Admin).
+     */
+    public function reschedule(Request $request, int $id): RedirectResponse
     {
-        $prescriptions =
-            $this->appointmentService->getPatientPrescriptions();
+        $request->validate([
+            'reschedule_date_only' => ['required', 'date', 'after_or_equal:today'],
+            'reschedule_time_slot' => ['required', 'string'],
+        ]);
 
-        return view('prescriptions.index', compact('prescriptions'));
+        $appointment = Appointment::findOrFail($id);
+        $appointment->appointment_date = $request->reschedule_date_only . ' ' . $request->reschedule_time_slot . ':00';
+        $appointment->status = 'Rescheduled';
+        $appointment->cancellation_reason = null;
+        $appointment->save();
+
+        return redirect()->route('admin.dashboard')->with('success', 'Appointment rescheduled successfully.');
+    }
+
+    /**
+     * Reset a previously accepted or canceled appointment back to Pending for reconsideration (Admin).
+     */
+    public function reopen(int $id): RedirectResponse
+    {
+        $appointment = Appointment::findOrFail($id);
+        $appointment->status = 'Pending';
+        $appointment->cancellation_reason = null;
+        $appointment->save();
+
+        return redirect()->route('admin.dashboard')->with('success', 'Appointment status reset to Pending for reconsideration.');
+    }
+
+    /**
+     * Permanently delete an appointment record (Admin).
+     */
+    public function destroy(int $id): RedirectResponse
+    {
+        $appointment = Appointment::findOrFail($id);
+        $appointment->delete();
+
+        return redirect()->route('admin.dashboard')->with('success', 'Appointment record deleted.');
     }
 }

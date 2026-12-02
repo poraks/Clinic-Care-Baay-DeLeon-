@@ -28,8 +28,8 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        // Redirect based on user role so admins don't hit patient-only /dashboard
-        if ($request->user()->role === 'admin') {
+        // Route based on authenticated user's role
+        if (Auth::user()->role === 'admin') {
             return redirect()->route('admin.dashboard');
         }
 
@@ -47,6 +47,6 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect()->route('login');
     }
 }

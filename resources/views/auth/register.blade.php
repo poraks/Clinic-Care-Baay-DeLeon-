@@ -1,52 +1,65 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
+    <div class="mb-5 text-center">
+        <h1 class="text-xl font-bold text-slate-900">Create Patient Account</h1>
+        <p class="text-xs text-slate-500 mt-1">Register to schedule appointments and view prescriptions</p>
+    </div>
+
+    <form method="POST" action="{{ route('register') }}" class="space-y-4">
         @csrf
 
-        <!-- Name -->
-        <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
-            <x-input-error :messages="$errors->get('name')" class="mt-2" />
-        </div>
+        <!-- Full Name -->
+        <x-form-input
+            name="name"
+            label="Full Name"
+            type="text"
+            placeholder="Juan Dela Cruz"
+            :required="true"
+            :autofocus="true"
+            autocomplete="name"
+        />
 
         <!-- Email Address -->
-        <div class="mt-4">
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
+        <x-form-input
+            name="email"
+            label="Email Address"
+            type="email"
+            placeholder="patient@example.com"
+            :required="true"
+            autocomplete="username"
+        />
 
         <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
+        <x-form-input
+            name="password"
+            label="Password"
+            type="password"
+            placeholder="Minimum 8 characters"
+            :required="true"
+            autocomplete="new-password"
+        />
 
         <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
+        <x-form-input
+            name="password_confirmation"
+            label="Confirm Password"
+            type="password"
+            placeholder="Re-enter your password"
+            :required="true"
+            autocomplete="new-password"
+        />
 
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                            type="password"
-                            name="password_confirmation" required autocomplete="new-password" />
+        <button
+            type="submit"
+            class="w-full mt-2 rounded-xl bg-blue-600 py-2.5 px-4 text-sm font-bold text-white shadow-md shadow-blue-600/20 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 transition"
+        >
+            Register Account
+        </button>
 
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
+        <p class="pt-2 text-center text-xs text-slate-600">
+            Already have an account?
+            <a href="{{ route('login') }}" class="font-bold text-blue-600 hover:text-blue-800 hover:underline">
+                Sign in here
             </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
-        </div>
+        </p>
     </form>
 </x-guest-layout>

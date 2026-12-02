@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\ProfileController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -13,21 +15,33 @@ Route::middleware('role:patient,admin')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/prescriptions', [AppointmentController::class, 'prescriptions'])->name('prescriptions.index');
 });
 
-// Patient-Only Routes (Admins visiting these will get 403 Forbidden)
+// Patient-Only Routes
 Route::middleware('role:patient')->group(function () {
     Route::get('/dashboard', [AppointmentController::class, 'index'])->name('dashboard');
-    Route::get('/prescriptions', [AppointmentController::class, 'prescriptions'])->name('prescriptions.index');
     Route::post('/appointments', [AppointmentController::class, 'store'])->name('appointments.store');
 });
 
-// Admin-Only Routes (Patients visiting these will get 403 Forbidden)
+// Admin-Only Routes
 Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AppointmentController::class, 'adminDashboard'])->name('dashboard');
+    Route::post('/doctors', [AppointmentController::class, 'storeDoctor'])->name('doctors.store');
     Route::patch('/appointments/{id}/accept', [AppointmentController::class, 'accept'])->name('appointments.accept');
     Route::patch('/appointments/{id}/cancel', [AppointmentController::class, 'cancel'])->name('appointments.cancel');
     Route::patch('/appointments/{id}/reschedule', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule');
+    Route::patch('/appointments/{id}/reopen', [AppointmentController::class, 'reopen'])->name('appointments.reopen');
+    Route::delete('/appointments/{id}', [AppointmentController::class, 'destroy'])->name('appointments.destroy');
+});
+
+// Safety fallback if /logout is ever visited via GET
+Route::get('/logout', function (Request $request) {
+    Auth::guard('web')->logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return redirect()->route('login');
 });
 
 require __DIR__.'/auth.php';
